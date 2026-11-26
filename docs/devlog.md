@@ -16,7 +16,8 @@ While the first code was being written the brief gained section 7a (an addendum 
 wrote the reference scripts) and `$ASSAY_SWEEP/oracle/` (eight census cases, nine traps).
 Read both, and `census_oracle.py`. Everything below takes the addendum into account.
 
-Facts about the files, from a throwaway Python survey (`tmp/oracle/survey.py`, gguf-py as the reader):
+Facts about the files, from a throwaway Python survey (gguf-py as the reader; not kept, `assay info`
+reports the same counts now):
 
 | file | tensors | storage types |
 |---|---|---|
@@ -120,7 +121,7 @@ c of the merged: 1.985 to 2.003;  c of the absent: -0.016 to +0.014
 ```
 
 Then all eight oracle cases, each compared matrix by matrix with the reference's `case_N.json` by a
-throwaway script (`tmp/oracle/compare_cases.py`; it runs `assay census ... --json` and reads both):
+throwaway script (now `tests/oracle/compare_cases.py`; it runs `assay census ... --json` and reads both):
 
 ```
 case 1: MATCH  assay 51/77/0  reference 51/77/0  scale 2 vs 2.0  matrices 128 vs 128  max |c - c_ref| 4.00e-14  (2.2 s)
@@ -778,4 +779,27 @@ Next, in the order I would do it:
 3. `diff` of metadata, and split GGUF files as one model.
 4. Name maps for other architectures, or a `--map` file, with a real model of each to test on.
 5. An AVX2 path for `--rows all`, and a spread row sample as an alternative to the two ends.
+
+## Verified by the commissioning session, 2026-11-26 09:30
+
+The builder was stopped by a usage limit while closing this devlog; its work was complete. The session
+that wrote the brief then reran everything itself, on the same machine:
+
+- `build.bat`: `OK: assay.exe` (the build uses `/WX`, so it has no warnings).
+- `assay --selftest`: `SELFTEST: ALL PASS (112 checks, 0.5 s)`.
+- `bash tests/acceptance.sh` (output kept in `tmp/out/acceptance_verify.txt`, not in git):
+  - shipped v11 file: census `128  51  77  0`; `gate --require 128` exits 1 (`GATE FAIL: 51 merged,
+    77 absent, 0 other`).
+  - complete file: census `128  128  0  0`; `gate` exits 0 (`GATE PASS: 128 of 128`).
+  - stock GGUF as the merged file: `128  0  128  0`.
+  - `diff` shipped against complete: `in both 442: 365 byte-identical, 77 different bytes, 0 type
+    differs`; the 77 names equal the census's 77 absent names (`cmp`: identical).
+  - `diff` stock against shipped: `in both 427: 161 byte-identical, 179 different bytes, 87 type
+    differs; only in B 15`.
+  - the addendum's eight cases, including a GGUF base, run-time GGUF adapters, the rank-4 cut (51
+    merged), the sham (0 of 128), the 51-matrix adapter (51 of 51, gate passes) and the 77-matrix
+    adapter (0 of 77): all as the reference.
+  - every census and gate took 0.3 to 2.8 seconds on the 256-row sample; `--rows all` about 9 seconds.
+
+All acceptance tests in sections 3, 4 and 7a of the brief pass. Tagged `v0.1.0`.
 

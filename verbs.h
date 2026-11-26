@@ -57,6 +57,7 @@ Outcome error_outcome(const char* verb, const Fail& f);
 
 int default_threads();  // min(8, hardware threads)
 int clamp_threads(int requested);
+std::string cost_text(double ms, int threads);  // "2.9 s on 8 threads, peak memory 310.0 MB"
 
 // ---- shared by the verbs (verbs.cpp) ----
 struct ReceiptInput {

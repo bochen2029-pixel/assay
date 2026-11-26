@@ -24,6 +24,9 @@ public:
     // Advisory: bring [off, off+len) in with large reads before it is touched (PrefetchVirtualMemory).
     // Matters on slow or remote file systems (the WSL share), where one fault is one round trip.
     void prefetch(uint64_t off, uint64_t len) const;
+    // Advisory: this process is done with [off, off+len). The pages leave its working set (they stay in the
+    // file cache while memory is free), so reading 20 GB of model through a mapping never holds 20 GB.
+    void release(uint64_t off, uint64_t len) const;
 
 private:
     MapFile() = default;
@@ -50,6 +53,7 @@ std::string exe_path();
 std::string exe_dir();
 uint32_t process_id();
 int hardware_threads();
+uint64_t peak_memory_bytes();  // the largest working set this process has had so far
 
 // Runs `exe` with `args`, waits, returns its exit code (-1 if it could not start). The child's stdout goes to
 // `stdout_file` when that is not empty, otherwise nowhere; stderr goes nowhere.

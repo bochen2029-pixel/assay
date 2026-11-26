@@ -9,7 +9,10 @@
 // c is taken over a sample of rows (the first and last halves of --rows), or over every row.
 #include <algorithm>
 #include <cmath>
-#include <map>
+
+#if defined(_M_X64) || defined(__x86_64__)
+#include <emmintrin.h>
+#endif
 
 #include "verbs.h"
 
@@ -189,6 +192,7 @@ std::vector<Pair> load_pairs(const Model& ad, const CensusArgs& a, AdapterInfo& 
     // ---- the pairs; every tensor in the file must be one half of one ----
     std::vector<Pair> pairs;
     std::vector<std::string> bad;
+    size_t strangers = 0;  // tensors that are no LoRA factor at all: counted in full, named up to ten (a model file has hundreds)
     for (const Tensor& t : ad.tensors) {
         if (ends_with(t.name, sa)) {
             Pair p;
@@ -224,11 +228,15 @@ std::vector<Pair> load_pairs(const Model& ad, const CensusArgs& a, AdapterInfo& 
         } else if (ends_with(t.name, sb)) {
             if (!ad.find(t.name.substr(0, t.name.size() - sb.size()) + sa)) bad.push_back(t.name + ": its partner (" + sa + ") is not in the adapter");
         } else {
-            bad.push_back(t.name + ": not a LoRA factor (" + sa + " / " + sb + "); this version measures plain LoRA pairs only");
+            if (++strangers <= 10) bad.push_back(t.name + ": not a LoRA factor (" + sa + " / " + sb + "); this version measures plain LoRA pairs only");
         }
     }
+    if (strangers > 10) bad.push_back(ssprintf("... and %zu more tensors that are not LoRA factors (is this an adapter?)", strangers - 10));
     if (!bad.empty())
-        throw Fail("E_ADAPTER", ssprintf("%zu tensor(s) in the adapter %s cannot be measured; nothing was skipped, nothing was measured", bad.size(), where.c_str()), bad);
+        throw Fail("E_ADAPTER",
+                   ssprintf("%zu tensor(s) in the adapter %s cannot be measured; nothing was skipped, nothing was measured",
+                            bad.size() + (strangers > 10 ? strangers - 11 : 0), where.c_str()),
+                   bad);
     if (pairs.empty()) throw Fail("E_ADAPTER", where + ": no LoRA pairs in this file");
     for (const Pair& p : pairs) {
         if (p.scale == 0 || !std::isfinite(p.scale)) throw Fail("E_ADAPTER", "the adapter's scale is zero or not a number; nothing can be judged against it");
@@ -249,53 +257,96 @@ struct Sums {
     uint64_t n = 0, rows = 0;
 };
 
-// Rows [row0, row0 + count) for each range. Everything is accumulated in double, in a fixed order, so the
-// result does not depend on how many threads the census runs.
-Sums measure(const Model& base, const Model& merged, const Model& ad, const Pair& p, const std::vector<std::pair<uint64_t, uint64_t>>& ranges) {
-    const size_t r = (size_t)p.r, din = (size_t)p.d_in;
-    std::vector<double> A(r * din);
-    {
-        std::vector<float> a32(r * din);
-        ad.read_f32(*p.A, 0, (uint64_t)r * din, a32.data());
-        for (size_t i = 0; i < a32.size(); ++i) A[i] = a32[i];
+// acc[j] += b * a[j], in double. Written with SSE2 (the x64 baseline) because the compiler leaves this loop
+// scalar; every lane does the same IEEE multiply and add as the plain loop below, so the values are equal
+// bit for bit on any machine.
+inline void axpy(double* acc, const float* a, double b, size_t n) {
+    size_t j = 0;
+#if defined(_M_X64) || defined(__x86_64__)
+    const __m128d vb = _mm_set1_pd(b);
+    for (; j + 4 <= n; j += 4) {
+        const __m128 af = _mm_loadu_ps(a + j);
+        const __m128d lo = _mm_cvtps_pd(af), hi = _mm_cvtps_pd(_mm_movehl_ps(af, af));
+        _mm_storeu_pd(acc + j, _mm_add_pd(_mm_loadu_pd(acc + j), _mm_mul_pd(vb, lo)));
+        _mm_storeu_pd(acc + j + 2, _mm_add_pd(_mm_loadu_pd(acc + j + 2), _mm_mul_pd(vb, hi)));
     }
-    const size_t chunk = std::max<size_t>(1, std::min<size_t>(64, (1u << 19) / std::max<size_t>(din, 1)));
-    std::vector<float> wm(chunk * din), wb(chunk * din), bf(chunk * r);
-    std::vector<double> ba(chunk * din);
+#endif
+    for (; j < n; ++j) acc[j] += b * (double)a[j];
+}
+
+// Adds one tile to the four sums. Values at even and at odd positions are summed separately and the two
+// halves added at the end: the same arithmetic with or without SSE2, in an order that never changes.
+inline void add_tile(const float* wm, const float* wb, const double* ba, size_t n, double& num, double& den, double& dd, double& ww) {
+    size_t j = 0;
+    double t[4][2] = { { 0, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0 } };
+#if defined(_M_X64) || defined(__x86_64__)
+    __m128d vnum = _mm_setzero_pd(), vden = vnum, vdd = vnum, vww = vnum;
+    for (; j + 2 <= n; j += 2) {
+        const __m128d m = _mm_cvtps_pd(_mm_castsi128_ps(_mm_loadl_epi64((const __m128i*)(wm + j))));
+        const __m128d w = _mm_cvtps_pd(_mm_castsi128_ps(_mm_loadl_epi64((const __m128i*)(wb + j))));
+        const __m128d u = _mm_loadu_pd(ba + j), d = _mm_sub_pd(m, w);
+        vnum = _mm_add_pd(vnum, _mm_mul_pd(d, u));
+        vden = _mm_add_pd(vden, _mm_mul_pd(u, u));
+        vdd = _mm_add_pd(vdd, _mm_mul_pd(d, d));
+        vww = _mm_add_pd(vww, _mm_mul_pd(w, w));
+    }
+    _mm_storeu_pd(t[0], vnum);
+    _mm_storeu_pd(t[1], vden);
+    _mm_storeu_pd(t[2], vdd);
+    _mm_storeu_pd(t[3], vww);
+#endif
+    for (; j < n; ++j) {
+        const double w = wb[j], d = (double)wm[j] - w, u = ba[j];
+        t[0][j & 1] += d * u;
+        t[1][j & 1] += u * u;
+        t[2][j & 1] += d * d;
+        t[3][j & 1] += w * w;
+    }
+    num += t[0][0] + t[0][1];
+    den += t[1][0] + t[1][1];
+    dd += t[2][0] + t[2][1];
+    ww += t[3][0] + t[3][1];
+}
+
+// Rows [row0, row0 + count) for each range. The work is cut into tiles of 32 rows by 256 columns that fit
+// the processor's cache together with their strip of A: decode both files' values, form B A, add to the
+// sums. Everything is accumulated in double, in an order fixed by the shape alone, so the result does not
+// depend on how many threads the census runs.
+Sums measure(const Model& base, const Model& merged, const Model& ad, const Pair& p, const std::vector<std::pair<uint64_t, uint64_t>>& ranges) {
+    constexpr size_t kBand = 256, kTileRows = 32, kTileCols = 256;
+    const size_t r = (size_t)p.r, din = (size_t)p.d_in;
+    std::vector<float> A(r * din);
+    ad.read_f32(*p.A, 0, (uint64_t)r * din, A.data());
+    std::vector<float> bf(kBand * r), wm(kTileRows * kTileCols), wb(kTileRows * kTileCols);
+    std::vector<double> ba(kTileRows * kTileCols);
     Sums s;
     for (const auto& [row0, count] : ranges) {
-        base.prefetch(*p.base, row0 * din, count * din);
-        merged.prefetch(*p.merged, row0 * din, count * din);
-        for (uint64_t done = 0; done < count; done += chunk) {
-            const size_t rows = (size_t)std::min<uint64_t>(chunk, count - done);
-            const uint64_t at = row0 + done;
-            ad.read_f32(*p.B, at * r, (uint64_t)rows * r, bf.data());
-            merged.read_f32(*p.merged, at * din, (uint64_t)rows * din, wm.data());
-            base.read_f32(*p.base, at * din, (uint64_t)rows * din, wb.data());
-            for (size_t i = 0; i < rows; ++i) {  // BA, one row at a time
-                double* acc = ba.data() + i * din;
-                std::fill(acc, acc + din, 0.0);
-                for (size_t k = 0; k < r; ++k) {
-                    const double b = bf[i * r + k];
-                    const double* arow = A.data() + k * din;
-                    for (size_t j = 0; j < din; ++j) acc[j] += b * arow[j];
+        for (uint64_t done = 0; done < count; done += kBand) {  // a band of rows: read ahead, work, let go
+            const size_t band = (size_t)std::min<uint64_t>(kBand, count - done);
+            const uint64_t top = row0 + done;
+            base.prefetch(*p.base, top * din, (uint64_t)band * din);
+            merged.prefetch(*p.merged, top * din, (uint64_t)band * din);
+            ad.read_f32(*p.B, top * r, (uint64_t)band * r, bf.data());
+            for (size_t j0 = 0; j0 < din; j0 += kTileCols) {
+                const size_t cols = std::min(kTileCols, din - j0);
+                for (size_t i0 = 0; i0 < band; i0 += kTileRows) {
+                    const size_t rows = std::min(kTileRows, band - i0);
+                    for (size_t i = 0; i < rows; ++i) {
+                        const uint64_t at = (top + i0 + i) * din + j0;
+                        merged.read_f32(*p.merged, at, cols, wm.data() + i * cols);
+                        base.read_f32(*p.base, at, cols, wb.data() + i * cols);
+                        double* acc = ba.data() + i * cols;
+                        std::fill(acc, acc + cols, 0.0);
+                        const float* brow = bf.data() + (i0 + i) * r;
+                        for (size_t k = 0; k < r; ++k) axpy(acc, A.data() + k * din + j0, (double)brow[k], cols);
+                    }
+                    add_tile(wm.data(), wb.data(), ba.data(), rows * cols, s.num, s.den, s.dd, s.ww);
                 }
             }
-            const size_t total = rows * din;
-            double num = 0, den = 0, dd = 0, ww = 0;
-            for (size_t j = 0; j < total; ++j) {
-                const double w = wb[j], d = (double)wm[j] - w, u = ba[j];
-                num += d * u;
-                den += u * u;
-                dd += d * d;
-                ww += w * w;
-            }
-            s.num += num;
-            s.den += den;
-            s.dd += dd;
-            s.ww += ww;
-            s.n += total;
-            s.rows += rows;
+            merged.release(*p.merged, top * din, (uint64_t)band * din);
+            base.release(*p.base, top * din, (uint64_t)band * din);
+            s.n += (uint64_t)band * din;
+            s.rows += band;
         }
     }
     return s;
@@ -529,7 +580,7 @@ Outcome run_census(const CensusArgs& a) {
     if (info.has_config) inputs.push_back(info.config);
     add_inputs(inputs, "merged", merged);
     seal(o, verb, j.text(), inputs, sw.ms(), threads);
-    x += ssprintf("%zu matrices in %.1f s on %d threads\n", pairs.size(), sw.ms() / 1000.0, threads);
+    x += ssprintf("%zu matrices in ", pairs.size()) + cost_text(sw.ms(), threads) + "\n";
     if (a.gate) {
         if (pass)
             x += ssprintf("GATE PASS: %llu of %zu matrices merged at the adapter's scale, none other (required: %llu)\n", (unsigned long long)n_merged, pairs.size(),

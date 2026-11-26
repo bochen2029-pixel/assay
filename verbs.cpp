@@ -10,6 +10,10 @@ namespace assay {
 int default_threads() { return std::max(1, std::min(8, hardware_threads())); }
 int clamp_threads(int requested) { return requested <= 0 ? default_threads() : std::min(requested, 64); }
 
+std::string cost_text(double ms, int threads) {
+    return ssprintf("%.1f s on %d thread%s, peak memory %s", ms / 1000.0, threads, threads == 1 ? "" : "s", human_bytes(peak_memory_bytes()).c_str());
+}
+
 // ======================================================================
 // envelope and receipt
 // ======================================================================
@@ -47,7 +51,7 @@ void seal(Outcome& o, const char* verb, const std::string& result_json, const st
         j.begin_obj().ks("role", in.role).ks("path", in.path).ks("kind", in.kind).ku("bytes", in.bytes).ku("header_bytes", in.header_bytes)
             .ks("header_sha256", in.header_sha256).end_obj();
     j.end_arr().end_obj();
-    j.key("meta").begin_obj().kn("ms", std::round(ms)).ki("threads", threads).end_obj();
+    j.key("meta").begin_obj().kn("ms", std::round(ms)).ki("threads", threads).ku("peak_memory_bytes", peak_memory_bytes()).end_obj();
     j.end_obj();
     o.json = j.take();
     o.receipt_id = id;
@@ -85,6 +89,7 @@ static std::string hash_range(const MapFile& f, uint64_t off, uint64_t len) {
         const uint64_t take = std::min(step, len - done);
         f.prefetch(off + done, take);
         h.update(f.data() + off + done, (size_t)take);
+        f.release(off + done, take);
     }
     return h.hex();
 }
@@ -107,23 +112,29 @@ static Fingerprint fingerprint(const Model& m, const Tensor& t) {
     if (!dtype_info(t.dtype).decodable) return fp;
     fp.has_values = true;
     fp.count = t.elems;
-    const uint64_t step = 1ull << 18;  // a whole number of blocks for every block type
-    std::vector<float> buf((size_t)std::min<uint64_t>(step, std::max<uint64_t>(t.elems, 1)));
+    // Spans of about a million values are read ahead and let go; inside a span the work goes in steps small
+    // enough to stay in the processor's cache. Both are whole numbers of blocks for every block type.
+    const uint64_t span = 1ull << 20, step = 1ull << 14;
+    std::vector<float> buf((size_t)step);
     Sha256 h;
     double sum = 0, sq = 0, lo = INFINITY, hi = -INFINITY;
-    for (uint64_t e = 0; e < t.elems; e += step) {
-        const uint64_t n = std::min(step, t.elems - e);
-        m.prefetch(t, e, n);
-        m.read_f32(t, e, n, buf.data());
-        h.update(buf.data(), (size_t)n * sizeof(float));
-        for (uint64_t i = 0; i < n; ++i) {
-            const double v = buf[(size_t)i];
-            if (!std::isfinite(v)) { ++fp.nonfinite; continue; }
-            sum += v;
-            sq += v * v;
-            lo = std::min(lo, v);
-            hi = std::max(hi, v);
+    for (uint64_t s0 = 0; s0 < t.elems; s0 += span) {
+        const uint64_t sn = std::min(span, t.elems - s0);
+        m.prefetch(t, s0, sn);
+        for (uint64_t e = s0; e < s0 + sn; e += step) {
+            const uint64_t n = std::min(step, s0 + sn - e);
+            m.read_f32(t, e, n, buf.data());
+            h.update(buf.data(), (size_t)n * sizeof(float));
+            for (uint64_t i = 0; i < n; ++i) {
+                const double v = buf[(size_t)i];
+                if (!std::isfinite(v)) { ++fp.nonfinite; continue; }
+                sum += v;
+                sq += v * v;
+                lo = std::min(lo, v);
+                hi = std::max(hi, v);
+            }
         }
+        m.release(t, s0, sn);
     }
     const uint64_t finite = t.elems - fp.nonfinite;
     fp.f32_sha256 = h.hex();
@@ -244,11 +255,13 @@ Outcome run_info(const InfoArgs& a) {
         x += "\n";
         if (a.hash) x += "sha256    " + file_sha[0] + "\n";
     } else {
-        x += ssprintf("format    %s, %zu tensor files and %zu side files, %s bytes (%s)\n", format_label(m), tensor_files, m.files.size() - tensor_files,
-                      with_commas(total_bytes).c_str(), human_bytes(total_bytes).c_str());
+        x += ssprintf("format    %s, %zu tensor file%s", format_label(m), tensor_files, tensor_files == 1 ? "" : "s");
+        if (m.files.size() > tensor_files) x += " and the shard index";
+        x += ssprintf(", %s bytes (%s)\n", with_commas(total_bytes).c_str(), human_bytes(total_bytes).c_str());
         for (size_t i = 0; i < m.files.size(); ++i) {
             const SourceFile& f = m.files[i];
-            x += ssprintf("  [%zu] %s  %s bytes, header %s", i, path_base(f.path).c_str(), with_commas(f.bytes).c_str(), with_commas(f.header_bytes).c_str());
+            x += ssprintf("  [%zu] %s  %s bytes", i, path_base(f.path).c_str(), with_commas(f.bytes).c_str());
+            if (f.map) x += ssprintf(", header %s", with_commas(f.header_bytes).c_str());
             if (a.hash) x += "  sha256 " + file_sha[i];
             x += "\n";
         }
@@ -256,7 +269,7 @@ Outcome run_info(const InfoArgs& a) {
     x += ssprintf("tensors   %s, %s bytes of tensor data:", with_commas(m.tensors.size()).c_str(), with_commas(m.tensor_bytes()).c_str());
     for (size_t i = 0; i < types.size(); ++i) x += ssprintf("%s %s %s", i ? "," : "", types[i].type.c_str(), with_commas(types[i].tensors).c_str());
     x += "\n";
-    x += ssprintf("metadata  %zu keys\n", m.meta.size());
+    x += ssprintf("metadata  %zu key%s\n", m.meta.size(), m.meta.size() == 1 ? "" : "s");
     size_t kw = 0;
     for (const MetaItem& it : m.meta) kw = std::max(kw, std::min<size_t>(it.key.size(), 44));
     for (const MetaItem& it : m.meta) {
@@ -308,6 +321,7 @@ Outcome run_info(const InfoArgs& a) {
     std::vector<ReceiptInput> inputs;
     add_inputs(inputs, "file", m);
     seal(o, "info", j.text(), inputs, sw.ms(), 1);
+    if (a.hash || one) x += "read in " + cost_text(sw.ms(), 1) + "\n";
     return o;
 }
 
@@ -334,27 +348,37 @@ static bool same_bytes(const Model& ma, const Tensor& a, const Model& mb, const 
         const uint64_t take = std::min(step, a.nbytes - done);
         fa.prefetch(a.offset + done, take);
         fb.prefetch(b.offset + done, take);
-        if (memcmp(fa.data() + a.offset + done, fb.data() + b.offset + done, (size_t)take) != 0) return false;
+        const bool same = memcmp(fa.data() + a.offset + done, fb.data() + b.offset + done, (size_t)take) == 0;
+        fa.release(a.offset + done, take);
+        fb.release(b.offset + done, take);
+        if (!same) return false;
     }
     return true;
 }
 
 // How far apart two tensors of the same shape are as numbers: |A - B| / |A| (Frobenius) and the largest |a - b|.
 static void value_distance(const Model& ma, const Tensor& a, const Model& mb, const Tensor& b, DiffRow& row) {
-    const uint64_t step = 1ull << 16;
-    std::vector<float> xa((size_t)std::min(step, a.elems)), xb(xa.size());
+    const uint64_t span = 1ull << 20, step = 1ull << 14;  // read ahead by the span, work in cache-sized steps
+    std::vector<float> xa((size_t)step), xb((size_t)step);
     double dd = 0, aa = 0, mx = 0;
-    for (uint64_t e = 0; e < a.elems; e += step) {
-        const uint64_t n = std::min(step, a.elems - e);
-        ma.read_f32(a, e, n, xa.data());
-        mb.read_f32(b, e, n, xb.data());
-        for (uint64_t i = 0; i < n; ++i) {
-            const double va = xa[(size_t)i], d = va - (double)xb[(size_t)i];
-            dd += d * d;
-            aa += va * va;
-            const double ad = std::fabs(d);
-            if (ad > mx) mx = ad;
+    for (uint64_t s0 = 0; s0 < a.elems; s0 += span) {
+        const uint64_t sn = std::min(span, a.elems - s0);
+        ma.prefetch(a, s0, sn);
+        mb.prefetch(b, s0, sn);
+        for (uint64_t e = s0; e < s0 + sn; e += step) {
+            const uint64_t n = std::min(step, s0 + sn - e);
+            ma.read_f32(a, e, n, xa.data());
+            mb.read_f32(b, e, n, xb.data());
+            for (uint64_t i = 0; i < n; ++i) {
+                const double va = xa[(size_t)i], d = va - (double)xb[(size_t)i];
+                dd += d * d;
+                aa += va * va;
+                const double ad = std::fabs(d);
+                if (ad > mx) mx = ad;
+            }
         }
+        ma.release(a, s0, sn);
+        mb.release(b, s0, sn);
     }
     row.has_values = true;
     row.nonfinite = !std::isfinite(dd) || !std::isfinite(aa);
@@ -450,9 +474,21 @@ Outcome run_diff(const DiffArgs& a) {
                   with_commas(in_both).c_str(), with_commas(count["identical"]).c_str(), with_commas(count["different"]).c_str(),
                   with_commas(count["type"]).c_str(), with_commas(count["shape"]).c_str(), with_commas(count["only_a"]).c_str(),
                   with_commas(count["only_b"]).c_str());
-    size_t nw = 8;
+    const auto type_text = [](const DiffRow& r) {
+        if (!r.a || !r.b) return (r.a ? r.a : r.b)->type_name;
+        return r.a->type_name == r.b->type_name ? r.a->type_name : r.a->type_name + " -> " + r.b->type_name;
+    };
+    const auto shape_col = [](const DiffRow& r) {
+        if (!r.a || !r.b) return shape_text((r.a ? r.a : r.b)->shape);
+        return r.a->shape == r.b->shape ? shape_text(r.a->shape) : shape_text(r.a->shape) + " -> " + shape_text(r.b->shape);
+    };
+    size_t nw = 8, tw = 4, shw = 5;
     for (const DiffRow& r : rows)
-        if (r.cls[0] != 'i') nw = std::max(nw, std::min<size_t>(r.name.size(), 64));
+        if (r.cls[0] != 'i') {
+            nw = std::max(nw, std::min<size_t>(r.name.size(), 64));
+            tw = std::max(tw, type_text(r).size());
+            shw = std::max(shw, shape_col(r).size());
+        }
     static const struct { const char* cls; const char* title; } kSections[] = {
         { "different", "different bytes (same shape and storage type)" },
         { "type", "type differs (same shape, another storage type)" },
@@ -468,25 +504,18 @@ Outcome run_diff(const DiffArgs& a) {
         x += "\n";
         for (const DiffRow& r : rows) {
             if (strcmp(r.cls, sec.cls) != 0) continue;
-            std::string line = ssprintf("  %-*s", (int)nw, r.name.c_str());
-            if (r.a && r.b) {
-                if (r.a->type_name == r.b->type_name) line += ssprintf("  %-7s", r.a->type_name.c_str());
-                else line += ssprintf("  %s -> %s", r.a->type_name.c_str(), r.b->type_name.c_str());
-                if (r.a->shape == r.b->shape) line += "  " + shape_text(r.a->shape);
-                else line += "  " + shape_text(r.a->shape) + " -> " + shape_text(r.b->shape);
-                if (r.has_values) line += r.nonfinite ? "  rel n/a (values not finite)" : ssprintf("  rel %.4g  max %.4g", r.rel, r.max_abs);
-            } else {
-                const Tensor& t = r.a ? *r.a : *r.b;
-                line += ssprintf("  %-7s  %s", t.type_name.c_str(), shape_text(t.shape).c_str());
-            }
+            std::string line = ssprintf("  %-*s  %-*s  %-*s", (int)nw, r.name.c_str(), (int)tw, type_text(r).c_str(), (int)shw, shape_col(r).c_str());
+            if (r.has_values) line += r.nonfinite ? "  rel n/a (values not finite)" : ssprintf("  rel %-9.4g  max %.4g", r.rel, r.max_abs);
+            while (!line.empty() && line.back() == ' ') line.pop_back();
             x += line + "\n";
         }
     }
-    x += same ? "SAME: every tensor is byte-identical\n" : "DIFFERENT\n";
     std::vector<ReceiptInput> inputs;
     add_inputs(inputs, "a", ma);
     add_inputs(inputs, "b", mb);
     seal(o, "diff", j.text(), inputs, sw.ms(), threads);
+    x += ssprintf("%s tensors compared in ", with_commas(rows.size()).c_str()) + cost_text(sw.ms(), threads) + "\n";
+    x += same ? "SAME: every tensor is byte-identical\n" : "DIFFERENT: not every tensor is byte-identical\n";
     return o;
 }
 

@@ -68,8 +68,9 @@ struct Model {
         for (const auto& t : tensors) n += t.nbytes;
         return n;
     }
-    // Advisory read-ahead for values [elem0, elem0 + n) of a tensor.
+    // Advisory read-ahead for values [elem0, elem0 + n) of a tensor, and the matching "done with these".
     void prefetch(const Tensor& t, uint64_t elem0, uint64_t n) const;
+    void release(const Tensor& t, uint64_t elem0, uint64_t n) const;
     // Values [elem0, elem0 + n) of a tensor as float32, in storage order (row-major). Whole blocks are
     // decoded around a range that does not start or end on a block boundary. Throws Fail E_TYPE when the
     // storage type has no decoder.

@@ -63,6 +63,15 @@ const char* kTools = R"j([
  "annotations":{"readOnlyHint":true,"destructiveHint":false,"idempotentHint":true,"openWorldHint":false}}
 ])j";
 
+// The tool list on one line: a message on this transport is one line, so the line breaks that make the
+// text above readable must not reach the wire. (No string in it contains a line break.)
+std::string tools_json() {
+    std::string s;
+    for (const char* p = kTools; *p; ++p)
+        if (*p != '\n' && *p != '\r') s += *p;
+    return s;
+}
+
 std::string server_info() { return std::string("{\"name\":\"assay\",\"version\":\"") + kVersion + "\"}"; }
 
 std::string id_json(const JV* id) {
@@ -198,8 +207,6 @@ Outcome call_tool(const std::string& tool, const JV* args, bool& known_tool) {
     return {};
 }
 
-bool g_legacy = false;  // an initialize was seen: the older handshake is in use on this connection
-
 }  // namespace
 
 // One request line in, one response line out ("" for a notification).
@@ -222,7 +229,6 @@ std::string mcp_handle(const std::string& line) {
         if (const JV* v = params ? params->get("protocolVersion") : nullptr; v && v->is_str())
             for (const char* l : kLegacy)
                 if (v->s == l) want = l;
-        g_legacy = true;
         return rpc_result(id, "{\"protocolVersion\":" + jstr(want) + ",\"capabilities\":{\"tools\":{\"listChanged\":false}},\"serverInfo\":" + server_info() +
                                   ",\"instructions\":" + jstr(kInstructions) + "}");
     }
@@ -241,7 +247,7 @@ std::string mcp_handle(const std::string& line) {
         return rpc_result(id, "{\"resultType\":\"complete\",\"supportedVersions\":" + versions_json() + ",\"capabilities\":{\"tools\":{}}" + modern_meta +
                                   ",\"instructions\":" + jstr(kInstructions) + ",\"ttlMs\":86400000,\"cacheScope\":\"public\"}");
     if (m == "tools/list") {
-        std::string r = std::string("{\"tools\":") + kTools;
+        std::string r = "{\"tools\":" + tools_json();
         if (modern) r += ",\"resultType\":\"complete\",\"ttlMs\":86400000,\"cacheScope\":\"public\"" + modern_meta;
         return rpc_result(id, r + "}");
     }

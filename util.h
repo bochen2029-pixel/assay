@@ -1,4 +1,4 @@
-// assay · util.h - shared helpers: errors, formatting, JSON emit and parse, a thread pool of last resort.
+// assay · util.h - shared helpers: errors, formatting, JSON emit and parse, a small parallel-for.
 // Pure std; no windows.h here.
 #pragma once
 #include <algorithm>

@@ -48,6 +48,14 @@ void Model::prefetch(const Tensor& t, uint64_t elem0, uint64_t n) const {
     if (len) files[(size_t)t.file].map->prefetch(t.offset + off, len);
 }
 
+void Model::release(const Tensor& t, uint64_t elem0, uint64_t n) const {
+    if (elem0 >= t.elems) return;
+    n = std::min(n, t.elems - elem0);
+    uint64_t off = 0, len = 0;
+    byte_range(t, elem0, n, off, len);
+    if (len) files[(size_t)t.file].map->release(t.offset + off, len);
+}
+
 void Model::read_f32(const Tensor& t, uint64_t e0, uint64_t n, float* out) const {
     if (n == 0) return;
     if (e0 > t.elems || n > t.elems - e0) throw Fail("E_INTERNAL", "value range outside tensor " + t.name);

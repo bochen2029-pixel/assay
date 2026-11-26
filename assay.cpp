@@ -115,7 +115,7 @@ static int run_about() {
     j.key("tools").begin_arr().str("info").str("diff").str("census").str("gate").end_arr();
     j.ks("register", "claude mcp add assay -- " + path_slashes(exe) + " --mcp").end_obj();
     j.key("health").begin_obj().kb("ok", ok).ks("detail", detail).end_obj();
-    j.ks("docs", path_join(exe_dir(), "README.md")).knull("tape").end_obj();
+    j.ks("docs", exe_dir() + "\\README.md").knull("tape").end_obj();
     put(stdout, j.text() + "\n");
     return ok ? kExitOk : kExitError;
 }

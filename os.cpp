@@ -13,6 +13,7 @@
 #include <bcrypt.h>
 #include <fcntl.h>
 #include <io.h>
+#include <psapi.h>
 
 #include <algorithm>
 #include <thread>
@@ -133,6 +134,15 @@ void MapFile::prefetch(uint64_t off, uint64_t len) const {
     PrefetchVirtualMemory(GetCurrentProcess(), 1, &e, 0);  // advisory: a refusal changes speed, never results
 }
 
+void MapFile::release(uint64_t off, uint64_t len) const {
+    if (!data_ || off >= size_ || len == 0) return;
+    len = std::min(len, size_ - off);
+    const uint64_t page = 4096;  // whole pages inside the range only: a page shared with a neighbour stays
+    const uint64_t a = (off + page - 1) / page * page, b = (off + len) / page * page;
+    // VirtualUnlock on pages that were never locked does one thing: it removes them from the working set.
+    if (b > a) VirtualUnlock((LPVOID)(data_ + a), (SIZE_T)(b - a));
+}
+
 // ======================================================================
 // small files, directories
 // ======================================================================
@@ -223,6 +233,11 @@ uint32_t process_id() { return (uint32_t)GetCurrentProcessId(); }
 int hardware_threads() {
     const unsigned n = std::thread::hardware_concurrency();
     return n ? (int)n : 1;
+}
+uint64_t peak_memory_bytes() {
+    PROCESS_MEMORY_COUNTERS pmc{};
+    pmc.cb = sizeof pmc;
+    return K32GetProcessMemoryInfo(GetCurrentProcess(), &pmc, sizeof pmc) ? (uint64_t)pmc.PeakWorkingSetSize : 0;
 }
 
 // ======================================================================

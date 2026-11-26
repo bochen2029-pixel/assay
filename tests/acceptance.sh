@@ -1,15 +1,26 @@
 #!/usr/bin/env bash
 # The acceptance runs on the real files, with every command and its output. Needs the model files of this
 # machine (see docs/devlog.md); assay itself needs none of this to build or to pass --selftest.
-# Usage (Git Bash):  bash tests/acceptance.sh > tmp/out/acceptance.txt 2>&1
-A=C:/assay/assay.exe
+# Paths come from tests/paths.local.env (copy tests/paths.example.env); the environment overrides it.
+# Usage (Git Bash, from the repository root):  bash tests/acceptance.sh > tmp/out/acceptance.txt 2>&1
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+if [ -f "$ROOT/tests/paths.local.env" ]; then
+  while IFS='=' read -r k v; do
+    case "$k" in ''|'#'*) continue ;; esac
+    [ -z "${!k:-}" ] && export "$k=$v"
+  done < "$ROOT/tests/paths.local.env"
+fi
+for k in ASSAY_BASE_HF ASSAY_ADAPTER ASSAY_SHIPPED ASSAY_STOCK ASSAY_SWEEP; do
+  case "${!k:-/path/to/}" in /path/to/*) echo "set $k in tests/paths.local.env (see tests/paths.example.env)" >&2; exit 2 ;; esac
+done
+A=${ASSAY_EXE:-$ROOT/assay.exe}
 S=$ASSAY_SWEEP
 BASE=$ASSAY_BASE_HF
 TRAINED=$ASSAY_ADAPTER
 SHIPPED=$ASSAY_SHIPPED
 STOCK=$ASSAY_STOCK
 COMPLETE=$S/merged/Qwen3.5-9B-emit-v11-complete128-Q5_K_M.gguf
-OUT=tmp/out
+OUT=$ROOT/tmp/out
 mkdir -p "$OUT"
 
 run() {  # print the command, run it, print its exit code and wall time

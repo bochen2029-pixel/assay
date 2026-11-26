@@ -1,14 +1,20 @@
 """Throwaway check of the MCP server on the real files: feeds tests/mcp_requests.jsonl to `assay --mcp` and
 prints one line per answer. Not part of assay.
 
-Run:  python -B tests/mcp_check.py
+Run:  python -B tests/mcp_check.py      (paths: tests/paths.local.env; ${ASSAY_...} in the requests are filled in)
 """
 import json
+import os
+import re
 import subprocess
 import sys
 
-req = open("tests/mcp_requests.jsonl", "rb").read()
-p = subprocess.run(["C:/assay/assay.exe", "--mcp"], input=req, capture_output=True)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "oracle"))
+from _paths import ASSAY, TESTS, path  # noqa: E402
+
+raw = open(os.path.join(TESTS, "mcp_requests.jsonl"), "r", encoding="utf-8").read()
+req = re.sub(r"\$\{ASSAY_([A-Z_]+)\}", lambda m: path(m.group(1)), raw).encode("utf-8")
+p = subprocess.run([ASSAY, "--mcp"], input=req, capture_output=True)
 lines = [json.loads(x) for x in p.stdout.decode("utf-8").splitlines() if x.strip()]
 print("server exit %d, %d answers to %d lines sent" % (p.returncode, len(lines), len(req.splitlines())))
 ok = p.returncode == 0 and len(lines) == 7

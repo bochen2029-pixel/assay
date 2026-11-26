@@ -1,20 +1,23 @@
-"""Throwaway oracle check: run assay on the eight census cases of $ASSAY_SWEEP/oracle and compare
-every matrix's c with the reference's case_N.json. Not part of assay.
+"""Throwaway oracle check: run assay on the eight census cases of the reference census ($ASSAY_SWEEP/oracle)
+and compare every matrix's c with the reference's case_N.json. Not part of assay. Paths: tests/paths.local.env.
 
 Run:  python -B tests/oracle/compare_cases.py [case numbers...]
 """
 import json
+import os
 import subprocess
 import sys
 import time
 
-ASSAY = "C:/assay/assay.exe"
-S = "$ASSAY_SWEEP"
-BASE = "$ASSAY_BASE_HF"
-SHIPPED = "$ASSAY_SHIPPED"
-STOCK = "$ASSAY_STOCK"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _paths import ASSAY, path  # noqa: E402
+
+S = path("SWEEP")
+BASE = path("BASE_HF")
+SHIPPED = path("SHIPPED")
+STOCK = path("STOCK")
 COMPLETE = S + "/merged/Qwen3.5-9B-emit-v11-complete128-Q5_K_M.gguf"
-TRAINED = "$ASSAY_ADAPTER"
+TRAINED = path("ADAPTER")
 CASES = {
     1: (BASE, TRAINED, SHIPPED),
     2: (STOCK, TRAINED, SHIPPED),

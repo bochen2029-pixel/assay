@@ -14,8 +14,9 @@ import struct
 import subprocess
 import sys
 
-ASSAY = "C:/assay/assay.exe"
-ROOT = "tmp/fuzz"
+_REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__))).replace("\\", "/")
+ASSAY = os.environ.get("ASSAY_EXE", _REPO + "/assay.exe")
+ROOT = _REPO + "/tmp/fuzz"
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 600
 
 os.makedirs(ROOT, exist_ok=True)

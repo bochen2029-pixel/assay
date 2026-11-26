@@ -1,8 +1,8 @@
 {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"acceptance","version":"1"}}}
 {"jsonrpc":"2.0","method":"notifications/initialized"}
 {"jsonrpc":"2.0","id":2,"method":"tools/list"}
-{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"info","arguments":{"path":"$ASSAY_SWEEP/gguf/svd_r4.gguf"}}}
-{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"gate","arguments":{"base":"$ASSAY_STOCK","adapter":"$ASSAY_SWEEP/gguf/full_r32.gguf","merged":"$ASSAY_SHIPPED"}}}
-{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"gate","arguments":{"base":"$ASSAY_STOCK","adapter":"$ASSAY_SWEEP/gguf/full_r32.gguf","merged":"$ASSAY_SWEEP/merged/Qwen3.5-9B-emit-v11-complete128-Q5_K_M.gguf"},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}
-{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"census","arguments":{"base":"$ASSAY_MODELS_DIR/no_such_base.gguf","adapter":"$ASSAY_SWEEP/gguf/full_r32.gguf","merged":"$ASSAY_SHIPPED"}}}
+{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"info","arguments":{"path":"${ASSAY_SWEEP}/gguf/svd_r4.gguf"}}}
+{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"gate","arguments":{"base":"${ASSAY_STOCK}","adapter":"${ASSAY_SWEEP}/gguf/full_r32.gguf","merged":"${ASSAY_SHIPPED}"}}}
+{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"gate","arguments":{"base":"${ASSAY_STOCK}","adapter":"${ASSAY_SWEEP}/gguf/full_r32.gguf","merged":"${ASSAY_SWEEP}/merged/Qwen3.5-9B-emit-v11-complete128-Q5_K_M.gguf"},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}
+{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"census","arguments":{"base":"${ASSAY_MODELS_DIR}/no_such_base.gguf","adapter":"${ASSAY_SWEEP}/gguf/full_r32.gguf","merged":"${ASSAY_SHIPPED}"}}}
 {"jsonrpc":"2.0","id":7,"method":"ping"}

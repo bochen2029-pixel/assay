@@ -5,37 +5,41 @@ For each (file, tensor) it computes the SHA-256 of the tensor's values as float3
   - with the compiled C reference (llama.cpp b9627 ggml-base.dll, dequantize_row_*) where it applies,
 and compares both with `assay info FILE --tensor NAME --json` (values.f32_sha256).  Not part of assay.
 
-Run:  python -B tests/oracle/real_tensors.py
+Run:  python -B tests/oracle/real_tensors.py      (paths: tests/paths.local.env)
 """
 import ctypes
 import hashlib
 import json
+import os
 import subprocess
 import sys
 import time
 
 import numpy as np
 
-sys.path.insert(0, "$ASSAY_GGUF_PY")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _paths import ASSAY, path as cfg  # noqa: E402
+
+sys.path.insert(0, cfg("GGUF_PY"))
 import gguf  # noqa: E402
 from gguf import quants  # noqa: E402
 
-ASSAY = "C:/assay/assay.exe"
-SHIPPED = "$ASSAY_SHIPPED"
-STOCK = "$ASSAY_STOCK"
-COMPLETE = "$ASSAY_SWEEP/merged/Qwen3.5-9B-emit-v11-complete128-Q5_K_M.gguf"
+SHIPPED = cfg("SHIPPED")
+STOCK = cfg("STOCK")
+COMPLETE = cfg("SWEEP") + "/merged/Qwen3.5-9B-emit-v11-complete128-Q5_K_M.gguf"
+MODELS = cfg("MODELS_DIR")
 C_NAME = {"Q4_0": "q4_0", "Q4_1": "q4_1", "Q5_0": "q5_0", "Q5_1": "q5_1", "Q8_0": "q8_0", "Q2_K": "q2_K", "Q3_K": "q3_K", "Q4_K": "q4_K", "Q5_K": "q5_K", "Q6_K": "q6_K"}
-dll = ctypes.CDLL("$ASSAY_GGML_BASE_DLL")
+dll = ctypes.CDLL(cfg("GGML_BASE_DLL"))
 
 # (file, how many tensors of each storage type to check, largest tensor to take in values)
 PLAN = [
     (SHIPPED, 3, 60_000_000),
     (COMPLETE, 2, 60_000_000),
     (STOCK, 3, 60_000_000),
-    ("$ASSAY_MODELS_DIR/Qwen3-1.7B-STOCK-Q4_K_M.gguf", 2, 60_000_000),
-    ("$ASSAY_MODELS_DIR/qwen3-embedding-0.6b-q8_0.gguf", 2, 60_000_000),
-    ("$ASSAY_MODELS_DIR/all-MiniLM-L6-v2-ggml-model-f16.gguf", 2, 60_000_000),
-    ("$ASSAY_MODELS_DIR/mmproj-Qwen3.5-9B-BF16.gguf", 2, 60_000_000),
+    (MODELS + "/Qwen3-1.7B-STOCK-Q4_K_M.gguf", 2, 60_000_000),
+    (MODELS + "/qwen3-embedding-0.6b-q8_0.gguf", 2, 60_000_000),
+    (MODELS + "/all-MiniLM-L6-v2-ggml-model-f16.gguf", 2, 60_000_000),
+    (MODELS + "/mmproj-Qwen3.5-9B-BF16.gguf", 2, 60_000_000),
 ]
 
 

@@ -14,15 +14,19 @@ own decoder and must arrive at the same digest: whole blocks, every bit of every
 The half-precision scale fields of each block have bit 14 cleared, so every scale is finite and below 2 in
 size; a NaN would make the comparison depend on NaN payload rules instead of on the decoder.
 
-Run:  python -B tests/oracle/dequant_digests.py
+Run:  python -B tests/oracle/dequant_digests.py      (paths: ASSAY_GGUF_PY, ASSAY_GGML_BASE_DLL in tests/paths.local.env)
 """
 import ctypes
 import hashlib
+import os
 import sys
 
 import numpy as np
 
-sys.path.insert(0, "$ASSAY_GGUF_PY")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _paths import path  # noqa: E402
+
+sys.path.insert(0, path("GGUF_PY"))
 from gguf import quants  # noqa: E402
 from gguf.constants import GGML_QUANT_SIZES, GGMLQuantizationType as T  # noqa: E402
 
@@ -57,8 +61,8 @@ def blocks_for(t):
 
 
 try:
-    dll = ctypes.CDLL("$ASSAY_GGML_BASE_DLL")
-except OSError as e:  # the numpy reference alone still gives the digests
+    dll = ctypes.CDLL(path("GGML_BASE_DLL"))
+except (OSError, SystemExit) as e:  # the numpy reference alone still gives the digests
     dll = None
     print("note: compiled reference not loaded (%s)" % e)
 

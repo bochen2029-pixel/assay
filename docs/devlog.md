@@ -803,3 +803,17 @@ that wrote the brief then reran everything itself, on the same machine:
 
 All acceptance tests in sections 3, 4 and 7a of the brief pass. Tagged `v0.1.0`.
 
+## Independent check by the author of the reference scripts, 2026-11-26
+
+The session that found the partial merge ran its own oracle against v0.1.0 and found no defect. Its
+record: `$ASSAY_SWEEP/oracle/README.md`, section "assay 0.1.0 checked against this
+oracle"; script and output in `oracle/assay_check/`.
+
+- The eight oracle cases: all 1,024 matrix records get the same class from both tools, and c agrees
+  to 3.6e-15 at worst.
+- Eight further cases outside the acceptance set: the shipped file judged at the wrong scale (4 and 1)
+  and with `use_rslora` (51 other, 77 absent, gate exit 1); the adapter with its top direction removed
+  (51 merged at c 0.990 to 1.004); a partial adapter of 86 matrices on the complete file (86 of 86);
+  1 thread against 8 (same result hash); `--rows all` against the sample (same classes); gate exit
+  codes 0, 1 and 2; a model file given as the adapter (exit 2, with the reason).
+

@@ -1,0 +1,406 @@
+=== assay --version
+assay 0.1.0
+
+=== section 3, result 1 (oracle case 1): the shipped file, the trained adapter, the full-precision base
+
+$ assay census --base $ASSAY_BASE_HF --adapter $ASSAY_ADAPTER --merged $ASSAY_SHIPPED
+base     $ASSAY_BASE_HF  (safetensors)
+adapter  $ASSAY_ADAPTER  (PEFT safetensors)
+merged   $ASSAY_SHIPPED  (GGUF)
+128 matrices; scale as trained: 2 (alpha 64 / r 32); tolerance 0.03 on c / scale; rows 256 (first 128, last 128) of each matrix
+kind                 n  merged  absent  other     c min  c median    c max
+mlp.down_proj       32      19      13      0    -0.007    +1.993   +2.002
+mlp.gate_proj       32      16      16      0    -0.006    +0.999   +2.003
+mlp.up_proj         32      16      16      0    -0.006    +1.001   +2.000
+self_attn.k_proj     8       0       8      0    -0.011    -0.006   -0.001
+self_attn.o_proj     8       0       8      0    -0.008    +0.007   +0.014
+self_attn.q_proj     8       0       8      0    -0.016    -0.002   +0.004
+self_attn.v_proj     8       0       8      0    -0.007    -0.001   +0.004
+total              128      51      77      0
+c of the merged: 1.985 to 2.003;  c of the absent: -0.016 to +0.014
+receipt assay1:7846e622a286
+  base     b9a4eb7e269fed6f83f046413693444f83581583ef7d10fcdd2123174295340b  $ASSAY_BASE_HF/model.safetensors-00001-of-00004.safetensors
+  base     0c4acd8c22127b804e5d7d6bc2bdac6405cc8401815ac2fee378be101690c3be  $ASSAY_BASE_HF/model.safetensors-00002-of-00004.safetensors
+  base     8a5f2d0c798f70b8dcad8ddfc99ace2d00f70069a6453e99fb4e1323818bc381  $ASSAY_BASE_HF/model.safetensors-00003-of-00004.safetensors
+  base     cabedc57e4d0e1027b3f4aa1179ff069e07ff9aa639131f917047100959fdaed  $ASSAY_BASE_HF/model.safetensors-00004-of-00004.safetensors
+  base     26d3539b516be613f39563617cb9d33b3f83d401298125be392c80cefb8f7fe5  $ASSAY_BASE_HF/model.safetensors.index.json
+  adapter  3e6a9a7ab841375ca86da39e8114d7f14568240146e3b5ad30a7d87fbeb7951c  $ASSAY_ADAPTER/adapter_model.safetensors
+  config   b1d5709a37a8194b4f3e541433611f516fa1efbb97eb0fd62c33db17e144889d  $ASSAY_ADAPTER/adapter_config.json
+  merged   36511b8a4c21fd554dd49b5c102b6bbe9b1f8c578a4fbc19390525c822fe3b07  $ASSAY_SHIPPED
+  result   853389d2a6e00b8926a571e77e04ce5efd487284c0290457cb7c6f54351dd9c3
+128 matrices in 5.7 s on 8 threads, peak memory 138.5 MB
+[exit 0, 6.3 s]
+
+=== section 3, result 2: the complete file, the trained adapter, the full-precision base
+
+$ assay census --base $ASSAY_BASE_HF --adapter $ASSAY_ADAPTER --merged $ASSAY_SWEEP/merged/Qwen3.5-9B-emit-v11-complete128-Q5_K_M.gguf
+base     $ASSAY_BASE_HF  (safetensors)
+adapter  $ASSAY_ADAPTER  (PEFT safetensors)
+merged   $ASSAY_SWEEP/merged/Qwen3.5-9B-emit-v11-complete128-Q5_K_M.gguf  (GGUF)
+128 matrices; scale as trained: 2 (alpha 64 / r 32); tolerance 0.03 on c / scale; rows 256 (first 128, last 128) of each matrix
+kind                 n  merged  absent  other     c min  c median    c max
+mlp.down_proj       32      32       0      0    +1.985    +1.998   +2.005
+mlp.gate_proj       32      32       0      0    +1.990    +1.998   +2.010
+mlp.up_proj         32      32       0      0    +1.987    +1.997   +2.002
+self_attn.k_proj     8       8       0      0    +1.987    +1.998   +2.002
+self_attn.o_proj     8       8       0      0    +1.990    +2.002   +2.016
+self_attn.q_proj     8       8       0      0    +1.988    +1.995   +2.002
+self_attn.v_proj     8       8       0      0    +1.993    +1.997   +2.000
+total              128     128       0      0
+c of the merged: 1.985 to 2.016;  c of the absent: none
+receipt assay1:e684d205583b
+  base     b9a4eb7e269fed6f83f046413693444f83581583ef7d10fcdd2123174295340b  $ASSAY_BASE_HF/model.safetensors-00001-of-00004.safetensors
+  base     0c4acd8c22127b804e5d7d6bc2bdac6405cc8401815ac2fee378be101690c3be  $ASSAY_BASE_HF/model.safetensors-00002-of-00004.safetensors
+  base     8a5f2d0c798f70b8dcad8ddfc99ace2d00f70069a6453e99fb4e1323818bc381  $ASSAY_BASE_HF/model.safetensors-00003-of-00004.safetensors
+  base     cabedc57e4d0e1027b3f4aa1179ff069e07ff9aa639131f917047100959fdaed  $ASSAY_BASE_HF/model.safetensors-00004-of-00004.safetensors
+  base     26d3539b516be613f39563617cb9d33b3f83d401298125be392c80cefb8f7fe5  $ASSAY_BASE_HF/model.safetensors.index.json
+  adapter  3e6a9a7ab841375ca86da39e8114d7f14568240146e3b5ad30a7d87fbeb7951c  $ASSAY_ADAPTER/adapter_model.safetensors
+  config   b1d5709a37a8194b4f3e541433611f516fa1efbb97eb0fd62c33db17e144889d  $ASSAY_ADAPTER/adapter_config.json
+  merged   40f9bcf0759dcd8176f7f1bea7efc4e4be10ffdc63ee317fa4733d93781cf52c  $ASSAY_SWEEP/merged/Qwen3.5-9B-emit-v11-complete128-Q5_K_M.gguf
+  result   cd6565b33ac1f0e0e37574a6393b1a56619e0a53bee905fe2a1ad9a606f1e300
+128 matrices in 4.4 s on 8 threads, peak memory 147.1 MB
+[exit 0, 4.8 s]
+
+=== section 3, result 3: gate
+
+$ assay gate --base $ASSAY_BASE_HF --adapter $ASSAY_ADAPTER --merged $ASSAY_SWEEP/merged/Qwen3.5-9B-emit-v11-complete128-Q5_K_M.gguf --require 128   (last 2 lines)
+128 matrices in 4.5 s on 8 threads, peak memory 147.4 MB
+GATE PASS: 128 of 128 matrices merged at the adapter's scale, none other (required: 128)
+[exit 0, 5.1 s]
+
+$ assay gate --base $ASSAY_BASE_HF --adapter $ASSAY_ADAPTER --merged $ASSAY_SHIPPED --require 128   (last 2 lines)
+128 matrices in 4.3 s on 8 threads, peak memory 143.5 MB
+GATE FAIL: 51 merged, 77 absent, 0 other, of 128 matrices (required: 128 merged, 0 other)
+[exit 1, 4.8 s]
+
+$ assay gate --base $ASSAY_BASE_HF --adapter $ASSAY_ADAPTER --merged $ASSAY_SWEEP/merged/Qwen3.5-9B-emit-v11-complete128-Q5_K_M.gguf   (last 2 lines)
+128 matrices in 4.5 s on 8 threads, peak memory 149.1 MB
+GATE PASS: 128 of 128 matrices merged at the adapter's scale, none other (required: 128)
+[exit 0, 5.0 s]
+
+$ assay gate --base $ASSAY_BASE_HF --adapter $ASSAY_ADAPTER --merged $ASSAY_SHIPPED   (last 2 lines)
+128 matrices in 4.9 s on 8 threads, peak memory 146.7 MB
+GATE FAIL: 51 merged, 77 absent, 0 other, of 128 matrices (required: 128 merged, 0 other)
+[exit 1, 5.4 s]
+
+$ assay gate --base $ASSAY_BASE_HF --adapter $ASSAY_SWEEP/adapters/as_shipped_51_r32 --merged $ASSAY_SHIPPED   (last 2 lines)
+51 matrices in 2.5 s on 8 threads, peak memory 86.8 MB
+GATE PASS: 51 of 51 matrices merged at the adapter's scale, none other (required: 51)
+[exit 0, 2.9 s]
+
+=== section 3, result 4: diff of the shipped and the complete file
+
+$ assay diff $ASSAY_SHIPPED $ASSAY_SWEEP/merged/Qwen3.5-9B-emit-v11-complete128-Q5_K_M.gguf   (last 8 lines)
+  blk.31.ffn_gate.weight     Q5_K  [12288, 4096]  rel 0.06532    max 0.1694
+  blk.31.ffn_up.weight       Q5_K  [12288, 4096]  rel 0.05294    max 0.1212
+receipt assay1:f60592361048
+  a        36511b8a4c21fd554dd49b5c102b6bbe9b1f8c578a4fbc19390525c822fe3b07  $ASSAY_SHIPPED
+  b        40f9bcf0759dcd8176f7f1bea7efc4e4be10ffdc63ee317fa4733d93781cf52c  $ASSAY_SWEEP/merged/Qwen3.5-9B-emit-v11-complete128-Q5_K_M.gguf
+  result   7b9e0d945847843868c4d5c2190178c756d3fdf93054d0a11b46c39b74035d3c
+442 tensors compared in 9.6 s on 8 threads, peak memory 369.9 MB
+DIFFERENT: not every tensor is byte-identical
+[exit 1, 10.1 s]
+A  $ASSAY_SHIPPED  (GGUF, 442 tensors)
+B  $ASSAY_SWEEP/merged/Qwen3.5-9B-emit-v11-complete128-Q5_K_M.gguf  (GGUF, 442 tensors)
+in both 442: 365 byte-identical, 77 different bytes, 0 type differs, 0 shape differs; only in A 0; only in B 0
+$ assay diff SHIPPED COMPLETE --names different | sort > diff_different.txt        (77 names)
+$ assay census ... --merged SHIPPED --names absent | sort > census_absent.txt      (77 names)
+cmp: the two lists are identical
+
+=== section 3, result 5 (oracle case 8): the stock base-model GGUF as --merged
+
+$ assay census --base $ASSAY_BASE_HF --adapter $ASSAY_ADAPTER --merged $ASSAY_STOCK
+base     $ASSAY_BASE_HF  (safetensors)
+adapter  $ASSAY_ADAPTER  (PEFT safetensors)
+merged   $ASSAY_STOCK  (GGUF)
+128 matrices; scale as trained: 2 (alpha 64 / r 32); tolerance 0.03 on c / scale; rows 256 (first 128, last 128) of each matrix
+kind                 n  merged  absent  other     c min  c median    c max
+mlp.down_proj       32       0      32      0    -0.006    +0.001   +0.004
+mlp.gate_proj       32       0      32      0    -0.009    -0.000   +0.005
+mlp.up_proj         32       0      32      0    -0.009    +0.001   +0.011
+self_attn.k_proj     8       0       8      0    -0.009    -0.002   +0.011
+self_attn.o_proj     8       0       8      0    -0.014    +0.006   +0.026
+self_attn.q_proj     8       0       8      0    -0.013    -0.003   +0.007
+self_attn.v_proj     8       0       8      0    -0.012    -0.001   +0.004
+total              128       0     128      0
+c of the merged: none;  c of the absent: -0.014 to +0.026
+receipt assay1:c071d0efa862
+  base     b9a4eb7e269fed6f83f046413693444f83581583ef7d10fcdd2123174295340b  $ASSAY_BASE_HF/model.safetensors-00001-of-00004.safetensors
+  base     0c4acd8c22127b804e5d7d6bc2bdac6405cc8401815ac2fee378be101690c3be  $ASSAY_BASE_HF/model.safetensors-00002-of-00004.safetensors
+  base     8a5f2d0c798f70b8dcad8ddfc99ace2d00f70069a6453e99fb4e1323818bc381  $ASSAY_BASE_HF/model.safetensors-00003-of-00004.safetensors
+  base     cabedc57e4d0e1027b3f4aa1179ff069e07ff9aa639131f917047100959fdaed  $ASSAY_BASE_HF/model.safetensors-00004-of-00004.safetensors
+  base     26d3539b516be613f39563617cb9d33b3f83d401298125be392c80cefb8f7fe5  $ASSAY_BASE_HF/model.safetensors.index.json
+  adapter  3e6a9a7ab841375ca86da39e8114d7f14568240146e3b5ad30a7d87fbeb7951c  $ASSAY_ADAPTER/adapter_model.safetensors
+  config   b1d5709a37a8194b4f3e541433611f516fa1efbb97eb0fd62c33db17e144889d  $ASSAY_ADAPTER/adapter_config.json
+  merged   b42e9b51fc9b364308305a50e60752973ab30f4021aedabfba78ab1e9b9d083b  $ASSAY_STOCK
+  result   144fa5e74edd0fccb61c29de64d257cf975b42425a701a6813c14aff6ba392cd
+128 matrices in 4.7 s on 8 threads, peak memory 143.0 MB
+[exit 0, 5.1 s]
+
+=== oracle cases 2 to 7
+--- case 2: shipped, trained adapter, the stock GGUF as base
+
+$ assay census --base $ASSAY_STOCK --adapter $ASSAY_ADAPTER --merged $ASSAY_SHIPPED
+base     $ASSAY_STOCK  (GGUF, dequantised)
+adapter  $ASSAY_ADAPTER  (PEFT safetensors)
+merged   $ASSAY_SHIPPED  (GGUF)
+128 matrices; scale as trained: 2 (alpha 64 / r 32); tolerance 0.03 on c / scale; rows 256 (first 128, last 128) of each matrix
+kind                 n  merged  absent  other     c min  c median    c max
+mlp.down_proj       32      19      13      0    -0.004    +1.991   +2.003
+mlp.gate_proj       32      16      16      0    -0.006    +0.998   +2.008
+mlp.up_proj         32      16      16      0    -0.011    +0.998   +2.005
+self_attn.k_proj     8       0       8      0    -0.018    -0.007   +0.005
+self_attn.o_proj     8       0       8      0    -0.012    -0.001   +0.019
+self_attn.q_proj     8       0       8      0    -0.006    -0.002   +0.010
+self_attn.v_proj     8       0       8      0    -0.006    +0.001   +0.008
+total              128      51      77      0
+c of the merged: 1.983 to 2.008;  c of the absent: -0.018 to +0.019
+receipt assay1:42580b5b3ff8
+  base     b42e9b51fc9b364308305a50e60752973ab30f4021aedabfba78ab1e9b9d083b  $ASSAY_STOCK
+  adapter  3e6a9a7ab841375ca86da39e8114d7f14568240146e3b5ad30a7d87fbeb7951c  $ASSAY_ADAPTER/adapter_model.safetensors
+  config   b1d5709a37a8194b4f3e541433611f516fa1efbb97eb0fd62c33db17e144889d  $ASSAY_ADAPTER/adapter_config.json
+  merged   36511b8a4c21fd554dd49b5c102b6bbe9b1f8c578a4fbc19390525c822fe3b07  $ASSAY_SHIPPED
+  result   fbc91ea0aeac68f25fb49046661b84b3e39c07d848bfb25a8698ed153e7d390b
+128 matrices in 1.3 s on 8 threads, peak memory 151.0 MB
+[exit 0, 1.7 s]
+--- case 3: complete, trained adapter, the stock GGUF as base
+
+$ assay census --base $ASSAY_STOCK --adapter $ASSAY_ADAPTER --merged $ASSAY_SWEEP/merged/Qwen3.5-9B-emit-v11-complete128-Q5_K_M.gguf
+base     $ASSAY_STOCK  (GGUF, dequantised)
+adapter  $ASSAY_ADAPTER  (PEFT safetensors)
+merged   $ASSAY_SWEEP/merged/Qwen3.5-9B-emit-v11-complete128-Q5_K_M.gguf  (GGUF)
+128 matrices; scale as trained: 2 (alpha 64 / r 32); tolerance 0.03 on c / scale; rows 256 (first 128, last 128) of each matrix
+kind                 n  merged  absent  other     c min  c median    c max
+mlp.down_proj       32      32       0      0    +1.983    +1.997   +2.006
+mlp.gate_proj       32      32       0      0    +1.989    +1.998   +2.012
+mlp.up_proj         32      32       0      0    +1.987    +1.995   +2.006
+self_attn.k_proj     8       8       0      0    +1.976    +2.000   +2.011
+self_attn.o_proj     8       8       0      0    +1.987    +1.993   +2.023
+self_attn.q_proj     8       8       0      0    +1.988    +1.999   +2.009
+self_attn.v_proj     8       8       0      0    +1.994    +1.998   +2.007
+total              128     128       0      0
+c of the merged: 1.976 to 2.023;  c of the absent: none
+receipt assay1:d2d0bc3002d5
+  base     b42e9b51fc9b364308305a50e60752973ab30f4021aedabfba78ab1e9b9d083b  $ASSAY_STOCK
+  adapter  3e6a9a7ab841375ca86da39e8114d7f14568240146e3b5ad30a7d87fbeb7951c  $ASSAY_ADAPTER/adapter_model.safetensors
+  config   b1d5709a37a8194b4f3e541433611f516fa1efbb97eb0fd62c33db17e144889d  $ASSAY_ADAPTER/adapter_config.json
+  merged   40f9bcf0759dcd8176f7f1bea7efc4e4be10ffdc63ee317fa4733d93781cf52c  $ASSAY_SWEEP/merged/Qwen3.5-9B-emit-v11-complete128-Q5_K_M.gguf
+  result   7852892b93a9472f4cfedf096dee94dedb881380884b14b6d558464458b95a55
+128 matrices in 2.3 s on 8 threads, peak memory 152.5 MB
+[exit 0, 3.4 s]
+--- case 4: shipped against the rank-4 cut (alpha 4, r 4: scale 1)
+
+$ assay census --base $ASSAY_BASE_HF --adapter $ASSAY_SWEEP/adapters/svd_r4 --merged $ASSAY_SHIPPED
+base     $ASSAY_BASE_HF  (safetensors)
+adapter  $ASSAY_SWEEP/adapters/svd_r4  (PEFT safetensors)
+merged   $ASSAY_SHIPPED  (GGUF)
+128 matrices; scale as trained: 1 (alpha 4 / r 4); tolerance 0.03 on c / scale; rows 256 (first 128, last 128) of each matrix
+kind                 n  merged  absent  other     c min  c median    c max
+mlp.down_proj       32      19      13      0    -0.004    +0.996   +1.003
+mlp.gate_proj       32      16      16      0    -0.003    +0.497   +1.003
+mlp.up_proj         32      16      16      0    -0.004    +0.498   +1.001
+self_attn.k_proj     8       0       8      0    -0.009    -0.002   -0.000
+self_attn.o_proj     8       0       8      0    -0.007    +0.003   +0.009
+self_attn.q_proj     8       0       8      0    -0.008    -0.001   +0.003
+self_attn.v_proj     8       0       8      0    -0.003    -0.000   +0.001
+total              128      51      77      0
+c of the merged: 0.990 to 1.003;  c of the absent: -0.009 to +0.009
+receipt assay1:89d08c580956
+  base     b9a4eb7e269fed6f83f046413693444f83581583ef7d10fcdd2123174295340b  $ASSAY_BASE_HF/model.safetensors-00001-of-00004.safetensors
+  base     0c4acd8c22127b804e5d7d6bc2bdac6405cc8401815ac2fee378be101690c3be  $ASSAY_BASE_HF/model.safetensors-00002-of-00004.safetensors
+  base     8a5f2d0c798f70b8dcad8ddfc99ace2d00f70069a6453e99fb4e1323818bc381  $ASSAY_BASE_HF/model.safetensors-00003-of-00004.safetensors
+  base     cabedc57e4d0e1027b3f4aa1179ff069e07ff9aa639131f917047100959fdaed  $ASSAY_BASE_HF/model.safetensors-00004-of-00004.safetensors
+  base     26d3539b516be613f39563617cb9d33b3f83d401298125be392c80cefb8f7fe5  $ASSAY_BASE_HF/model.safetensors.index.json
+  adapter  8564450be1721a9c0b1790c603de41f0bcb9f4d0e719a6b865cd0f2b25fe9328  $ASSAY_SWEEP/adapters/svd_r4/adapter_model.safetensors
+  config   5a63fe47b9077f4c5059a3f163574957e0162d6461d21b0a697cc7ed2139e0df  $ASSAY_SWEEP/adapters/svd_r4/adapter_config.json
+  merged   36511b8a4c21fd554dd49b5c102b6bbe9b1f8c578a4fbc19390525c822fe3b07  $ASSAY_SHIPPED
+  result   377a80182ece021fa2c2f1749863bfbcf2582e6906d9c6c5c4b2ed7df5995f3e
+128 matrices in 10.0 s on 8 threads, peak memory 44.9 MB
+[exit 0, 11.1 s]
+--- case 5: shipped against the sham adapter
+
+$ assay census --base $ASSAY_BASE_HF --adapter $ASSAY_SWEEP/adapters/sham_r4 --merged $ASSAY_SHIPPED
+base     $ASSAY_BASE_HF  (safetensors)
+adapter  $ASSAY_SWEEP/adapters/sham_r4  (PEFT safetensors)
+merged   $ASSAY_SHIPPED  (GGUF)
+128 matrices; scale as trained: 1 (alpha 4 / r 4); tolerance 0.03 on c / scale; rows 256 (first 128, last 128) of each matrix
+kind                 n  merged  absent  other     c min  c median    c max
+mlp.down_proj       32       0      32      0    -0.003    +0.000   +0.003
+mlp.gate_proj       32       0      32      0    -0.007    -0.000   +0.003
+mlp.up_proj         32       0      32      0    -0.009    -0.000   +0.004
+self_attn.k_proj     8       0       8      0    -0.003    -0.000   +0.002
+self_attn.o_proj     8       0       8      0    -0.005    +0.002   +0.006
+self_attn.q_proj     8       0       8      0    -0.005    -0.001   +0.001
+self_attn.v_proj     8       0       8      0    -0.005    +0.000   +0.005
+total              128       0     128      0
+c of the merged: none;  c of the absent: -0.009 to +0.006
+receipt assay1:e1349624de9a
+  base     b9a4eb7e269fed6f83f046413693444f83581583ef7d10fcdd2123174295340b  $ASSAY_BASE_HF/model.safetensors-00001-of-00004.safetensors
+  base     0c4acd8c22127b804e5d7d6bc2bdac6405cc8401815ac2fee378be101690c3be  $ASSAY_BASE_HF/model.safetensors-00002-of-00004.safetensors
+  base     8a5f2d0c798f70b8dcad8ddfc99ace2d00f70069a6453e99fb4e1323818bc381  $ASSAY_BASE_HF/model.safetensors-00003-of-00004.safetensors
+  base     cabedc57e4d0e1027b3f4aa1179ff069e07ff9aa639131f917047100959fdaed  $ASSAY_BASE_HF/model.safetensors-00004-of-00004.safetensors
+  base     26d3539b516be613f39563617cb9d33b3f83d401298125be392c80cefb8f7fe5  $ASSAY_BASE_HF/model.safetensors.index.json
+  adapter  8564450be1721a9c0b1790c603de41f0bcb9f4d0e719a6b865cd0f2b25fe9328  $ASSAY_SWEEP/adapters/sham_r4/adapter_model.safetensors
+  config   5a63fe47b9077f4c5059a3f163574957e0162d6461d21b0a697cc7ed2139e0df  $ASSAY_SWEEP/adapters/sham_r4/adapter_config.json
+  merged   36511b8a4c21fd554dd49b5c102b6bbe9b1f8c578a4fbc19390525c822fe3b07  $ASSAY_SHIPPED
+  result   61408d222530b188c297a5fa4498bc37afab0d2830c5a56fb7cda1bb0545a6cb
+128 matrices in 4.7 s on 8 threads, peak memory 46.5 MB
+[exit 0, 5.3 s]
+--- case 6: shipped against the 51-matrix adapter
+
+$ assay census --base $ASSAY_BASE_HF --adapter $ASSAY_SWEEP/adapters/as_shipped_51_r32 --merged $ASSAY_SHIPPED
+base     $ASSAY_BASE_HF  (safetensors)
+adapter  $ASSAY_SWEEP/adapters/as_shipped_51_r32  (PEFT safetensors)
+merged   $ASSAY_SHIPPED  (GGUF)
+51 matrices; scale as trained: 2 (alpha 64 / r 32); tolerance 0.03 on c / scale; rows 256 (first 128, last 128) of each matrix
+kind              n  merged  absent  other     c min  c median    c max
+mlp.down_proj    19      19       0      0    +1.985    +1.998   +2.002
+mlp.gate_proj    16      16       0      0    +1.990    +1.998   +2.003
+mlp.up_proj      16      16       0      0    +1.987    +1.997   +2.000
+total            51      51       0      0
+c of the merged: 1.985 to 2.003;  c of the absent: none
+receipt assay1:2b5b6bbcf834
+  base     b9a4eb7e269fed6f83f046413693444f83581583ef7d10fcdd2123174295340b  $ASSAY_BASE_HF/model.safetensors-00001-of-00004.safetensors
+  base     0c4acd8c22127b804e5d7d6bc2bdac6405cc8401815ac2fee378be101690c3be  $ASSAY_BASE_HF/model.safetensors-00002-of-00004.safetensors
+  base     8a5f2d0c798f70b8dcad8ddfc99ace2d00f70069a6453e99fb4e1323818bc381  $ASSAY_BASE_HF/model.safetensors-00003-of-00004.safetensors
+  base     cabedc57e4d0e1027b3f4aa1179ff069e07ff9aa639131f917047100959fdaed  $ASSAY_BASE_HF/model.safetensors-00004-of-00004.safetensors
+  base     26d3539b516be613f39563617cb9d33b3f83d401298125be392c80cefb8f7fe5  $ASSAY_BASE_HF/model.safetensors.index.json
+  adapter  0ebb69804c73660c3400cce98baac86f4385bba25e1965efd40549825b4025eb  $ASSAY_SWEEP/adapters/as_shipped_51_r32/adapter_model.safetensors
+  config   b1d5709a37a8194b4f3e541433611f516fa1efbb97eb0fd62c33db17e144889d  $ASSAY_SWEEP/adapters/as_shipped_51_r32/adapter_config.json
+  merged   36511b8a4c21fd554dd49b5c102b6bbe9b1f8c578a4fbc19390525c822fe3b07  $ASSAY_SHIPPED
+  result   28e122fcf52ef1a61a7a31f19cf0197168bff6b08ef1618351ae42a22df9a60e
+51 matrices in 2.5 s on 8 threads, peak memory 90.1 MB
+[exit 0, 2.8 s]
+--- case 7: shipped against the 77-matrix adapter
+
+$ assay census --base $ASSAY_BASE_HF --adapter $ASSAY_SWEEP/adapters/missing_77_r32 --merged $ASSAY_SHIPPED
+base     $ASSAY_BASE_HF  (safetensors)
+adapter  $ASSAY_SWEEP/adapters/missing_77_r32  (PEFT safetensors)
+merged   $ASSAY_SHIPPED  (GGUF)
+77 matrices; scale as trained: 2 (alpha 64 / r 32); tolerance 0.03 on c / scale; rows 256 (first 128, last 128) of each matrix
+kind                 n  merged  absent  other     c min  c median    c max
+mlp.down_proj       13       0      13      0    -0.007    -0.002   +0.003
+mlp.gate_proj       16       0      16      0    -0.006    -0.000   +0.008
+mlp.up_proj         16       0      16      0    -0.006    +0.001   +0.014
+self_attn.k_proj     8       0       8      0    -0.011    -0.006   -0.001
+self_attn.o_proj     8       0       8      0    -0.008    +0.007   +0.014
+self_attn.q_proj     8       0       8      0    -0.016    -0.002   +0.004
+self_attn.v_proj     8       0       8      0    -0.007    -0.001   +0.004
+total               77       0      77      0
+c of the merged: none;  c of the absent: -0.016 to +0.014
+receipt assay1:4cdee0421418
+  base     b9a4eb7e269fed6f83f046413693444f83581583ef7d10fcdd2123174295340b  $ASSAY_BASE_HF/model.safetensors-00001-of-00004.safetensors
+  base     0c4acd8c22127b804e5d7d6bc2bdac6405cc8401815ac2fee378be101690c3be  $ASSAY_BASE_HF/model.safetensors-00002-of-00004.safetensors
+  base     8a5f2d0c798f70b8dcad8ddfc99ace2d00f70069a6453e99fb4e1323818bc381  $ASSAY_BASE_HF/model.safetensors-00003-of-00004.safetensors
+  base     cabedc57e4d0e1027b3f4aa1179ff069e07ff9aa639131f917047100959fdaed  $ASSAY_BASE_HF/model.safetensors-00004-of-00004.safetensors
+  base     26d3539b516be613f39563617cb9d33b3f83d401298125be392c80cefb8f7fe5  $ASSAY_BASE_HF/model.safetensors.index.json
+  adapter  7c7e15eed9a422a334d0d5f764f55fa023852c55215a1c40e9316d9efbf409d6  $ASSAY_SWEEP/adapters/missing_77_r32/adapter_model.safetensors
+  config   b1d5709a37a8194b4f3e541433611f516fa1efbb97eb0fd62c33db17e144889d  $ASSAY_SWEEP/adapters/missing_77_r32/adapter_config.json
+  merged   36511b8a4c21fd554dd49b5c102b6bbe9b1f8c578a4fbc19390525c822fe3b07  $ASSAY_SHIPPED
+  result   7e9eda87d192de0d3495ed3dda94f731918f53d83f725644e26c58b7ee37e141
+77 matrices in 2.5 s on 8 threads, peak memory 87.7 MB
+[exit 0, 3.0 s]
+
+=== three GGUF files, no name mapping (stock GGUF base, run-time GGUF adapter, merged GGUF)
+
+$ assay census --base $ASSAY_STOCK --adapter $ASSAY_SWEEP/gguf/full_r32.gguf --merged $ASSAY_SHIPPED
+base     $ASSAY_STOCK  (GGUF, dequantised)
+adapter  $ASSAY_SWEEP/gguf/full_r32.gguf  (GGUF run-time adapter)
+merged   $ASSAY_SHIPPED  (GGUF)
+128 matrices; scale as trained: 2 (alpha 64 / r 32); tolerance 0.03 on c / scale; rows 256 (first 128, last 128) of each matrix
+kind            n  merged  absent  other     c min  c median    c max
+ffn_down       32      19      13      0    -0.004    +1.991   +2.003
+ffn_gate       32      16      16      0    -0.006    +0.998   +2.008
+ffn_up         32      16      16      0    -0.011    +0.998   +2.005
+attn_k          8       0       8      0    -0.018    -0.007   +0.005
+attn_output     8       0       8      0    -0.012    -0.001   +0.019
+attn_q          8       0       8      0    -0.006    -0.002   +0.010
+attn_v          8       0       8      0    -0.006    +0.001   +0.008
+total         128      51      77      0
+c of the merged: 1.983 to 2.008;  c of the absent: -0.018 to +0.019
+receipt assay1:1675512f6483
+  base     b42e9b51fc9b364308305a50e60752973ab30f4021aedabfba78ab1e9b9d083b  $ASSAY_STOCK
+  adapter  96c909bb4e186bfa21757bec39376fcaa88a2460b916e715b452b07df54475e5  $ASSAY_SWEEP/gguf/full_r32.gguf
+  merged   36511b8a4c21fd554dd49b5c102b6bbe9b1f8c578a4fbc19390525c822fe3b07  $ASSAY_SHIPPED
+  result   2e0f4cf1403d716b4f9c7f6cf9a7722663e17bc3a6f4639af38097977e2ccf8b
+128 matrices in 1.6 s on 8 threads, peak memory 150.8 MB
+[exit 0, 2.0 s]
+
+$ assay census --base $ASSAY_STOCK --adapter $ASSAY_SWEEP/gguf/svd_r4.gguf --merged $ASSAY_SHIPPED   (last 12 lines)
+attn_k          8       0       8      0    -0.011    -0.001   +0.003
+attn_output     8       0       8      0    -0.006    -0.002   +0.008
+attn_q          8       0       8      0    -0.003    -0.000   +0.005
+attn_v          8       0       8      0    -0.003    -0.000   +0.003
+total         128      51      77      0
+c of the merged: 0.989 to 1.006;  c of the absent: -0.011 to +0.008
+receipt assay1:954420a4c952
+  base     b42e9b51fc9b364308305a50e60752973ab30f4021aedabfba78ab1e9b9d083b  $ASSAY_STOCK
+  adapter  8dc16536244ed4f051bd0b08699067689027aedf75de3801898c7bf182d66d3a  $ASSAY_SWEEP/gguf/svd_r4.gguf
+  merged   36511b8a4c21fd554dd49b5c102b6bbe9b1f8c578a4fbc19390525c822fe3b07  $ASSAY_SHIPPED
+  result   cfd76673d8812c68631980644fc2951ab3b0125da4cc40a57074511c98fc5fc2
+128 matrices in 0.6 s on 8 threads, peak memory 57.9 MB
+[exit 0, 0.9 s]
+
+$ assay gate --base $ASSAY_STOCK --adapter $ASSAY_SWEEP/gguf/as_shipped_51_r32.gguf --merged $ASSAY_SHIPPED   (last 2 lines)
+51 matrices in 0.9 s on 8 threads, peak memory 96.1 MB
+GATE PASS: 51 of 51 matrices merged at the adapter's scale, none other (required: 51)
+[exit 0, 1.2 s]
+
+$ assay gate --base $ASSAY_STOCK --adapter $ASSAY_SWEEP/gguf/full_r32.gguf --merged $ASSAY_SWEEP/merged/Qwen3.5-9B-emit-v11-complete128-Q5_K_M.gguf   (last 2 lines)
+128 matrices in 1.5 s on 8 threads, peak memory 150.3 MB
+GATE PASS: 128 of 128 matrices merged at the adapter's scale, none other (required: 128)
+[exit 0, 2.0 s]
+
+=== diff of the stock file and the shipped file (addendum: 427 against 442 tensors, 87 type differs)
+
+$ assay diff $ASSAY_STOCK $ASSAY_SHIPPED --bytes   (last 6 lines)
+receipt assay1:dffe0135a662
+  a        b42e9b51fc9b364308305a50e60752973ab30f4021aedabfba78ab1e9b9d083b  $ASSAY_STOCK
+  b        36511b8a4c21fd554dd49b5c102b6bbe9b1f8c578a4fbc19390525c822fe3b07  $ASSAY_SHIPPED
+  result   dfb781bb4274e143a65e508ebb3d4c41734071188cff41c1efb57357de99aaf0
+442 tensors compared in 3.8 s on 8 threads, peak memory 150.8 MB
+DIFFERENT: not every tensor is byte-identical
+[exit 1, 4.2 s]
+A  $ASSAY_STOCK  (GGUF, 427 tensors)
+B  $ASSAY_SHIPPED  (GGUF, 442 tensors)
+in both 427: 161 byte-identical, 179 different bytes, 87 type differs, 0 shape differs; only in A 0; only in B 15
+
+=== acceptance test 4: info lists the tensor counts the reference scripts report
+$ assay info $ASSAY_SHIPPED --summary | grep ^tensors
+tensors   442, 6,631,575,552 bytes of tensor data: Q5_K 223, F32 184, Q6_K 35
+$ assay info $ASSAY_SWEEP/merged/Qwen3.5-9B-emit-v11-complete128-Q5_K_M.gguf --summary | grep ^tensors
+tensors   442, 6,631,575,552 bytes of tensor data: Q5_K 223, F32 184, Q6_K 35
+$ assay info $ASSAY_STOCK --summary | grep ^tensors
+tensors   427, 6,566,873,088 bytes of tensor data: F32 177, Q5_K 132, Q6_K 70, Q8_0 48
+$ assay info $ASSAY_ADAPTER --summary | grep ^tensors
+tensors   256, 232,783,872 bytes of tensor data: F32 256
+$ assay info $ASSAY_BASE_HF --summary | grep ^tensors
+tensors   775, 19,306,216,416 bytes of tensor data: BF16 727, F32 48
+$ assay info $ASSAY_SWEEP/gguf/full_r32.gguf --summary | grep ^tensors
+tensors   256, 232,783,872 bytes of tensor data: F32 256
+
+=== every row instead of a sample (shipped file, three local GGUF files)
+
+$ assay census --base $ASSAY_STOCK --adapter $ASSAY_SWEEP/gguf/full_r32.gguf --merged $ASSAY_SHIPPED --rows all   (last 14 lines)
+ffn_gate       32      16      16      0    -0.001    +0.999   +2.000
+ffn_up         32      16      16      0    -0.002    +0.999   +1.999
+attn_k          8       0       8      0    -0.004    -0.001   +0.004
+attn_output     8       0       8      0    -0.002    -0.000   +0.002
+attn_q          8       0       8      0    -0.001    +0.000   +0.002
+attn_v          8       0       8      0    -0.006    -0.001   +0.004
+total         128      51      77      0
+c of the merged: 1.987 to 2.000;  c of the absent: -0.006 to +0.004
+receipt assay1:a419429f78e3
+  base     b42e9b51fc9b364308305a50e60752973ab30f4021aedabfba78ab1e9b9d083b  $ASSAY_STOCK
+  adapter  96c909bb4e186bfa21757bec39376fcaa88a2460b916e715b452b07df54475e5  $ASSAY_SWEEP/gguf/full_r32.gguf
+  merged   36511b8a4c21fd554dd49b5c102b6bbe9b1f8c578a4fbc19390525c822fe3b07  $ASSAY_SHIPPED
+  result   5e817709e5af1d2a067afe0174f02ef40829457f4362f1b237d9acf1bd146db9
+128 matrices in 36.0 s on 8 threads, peak memory 300.2 MB
+[exit 0, 36.5 s]
+
+=== the whole-file hash of the shipped file (the finding gives a30fe570...0d43)
+sha256    a30fe570989f43ac641e75d93ffa259cc87b38383e6b8a79d105323d7b770d43
+read in 39.1 s on 1 thread, peak memory 69.1 MB
+
+=== selftest
+SELFTEST: ALL PASS (112 checks, 2.1 s)

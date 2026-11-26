@@ -1,0 +1,32 @@
+#include <windows.h>
+
+1 RT_MANIFEST "assay.manifest"
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION 0,1,0,0
+ PRODUCTVERSION 0,1,0,0
+ FILEFLAGSMASK 0x3fL
+ FILEFLAGS 0x0L
+ FILEOS VOS_NT_WINDOWS32
+ FILETYPE VFT_APP
+ FILESUBTYPE VFT2_UNKNOWN
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904b0"
+    BEGIN
+      VALUE "CompanyName", "Bo Chen"
+      VALUE "FileDescription", "assay - what a model file is actually made of"
+      VALUE "FileVersion", "0.1.0"
+      VALUE "InternalName", "assay"
+      VALUE "LegalCopyright", "MIT (c) 2026 Bo Chen"
+      VALUE "OriginalFilename", "assay.exe"
+      VALUE "ProductName", "assay"
+      VALUE "ProductVersion", "0.1.0"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END

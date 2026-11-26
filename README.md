@@ -318,8 +318,8 @@ types and offsets); it does not cover the weights. `info --hash` is the hash of 
 ## Results on the real files
 
 Measured 2026-11-26 with this build; commands and full output are in `docs/devlog.md`, and
-`tests/acceptance.sh` repeats them. "Reference" is the Python census of the session that found the
-partial merge (`$ASSAY_SWEEP/oracle`).
+`tests/acceptance.sh` repeats them. "Reference" is the Python census of the study that found the
+partial merge (not published; `tests/paths.example.env` says where the scripts expect its files).
 
 | merged file | adapter (scale) | base | merged / absent / other | c of the merged | c of the absent |
 |---|---|---|---|---|---|
@@ -387,4 +387,5 @@ depends on them) · `docs/devlog.md` (decisions and measurements as they were ma
 MIT, see `LICENSE`. The GGUF block layouts and the decoding arithmetic in `dequant.cpp` are ported
 from llama.cpp's ggml (`ggml/src/ggml-quants.c` and `ggml-common.h`, build b9627), MIT License,
 Copyright (c) 2023-2026 The ggml authors; the notice is reproduced in that file. The census method
-and the tensor-name table come from the reference scripts in `$ASSAY_SWEEP`.
+and the tensor-name table come from the Python reference scripts of the study that found the partial
+merge.

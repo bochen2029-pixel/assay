@@ -8,8 +8,8 @@ Read, in this order: `docs/BRIEF.md`; `$ASSAY_SWEEP/FINDING_partial_merge.md`;
 `check_merge_scale.py`, `merge_census.py`, `merge_by_shard.py`, `verify_gguf.py`, `merge_census.json`,
 `compare_gguf.py`, `merge_complete.py`, `build_complete.sh`; both READMEs; vramtop (build.bat, LICENSE,
 README, `vramtop.cpp`, `app_util.h`, the rc and manifest); abacus (README, CONVENTIONS,
-`contracts/envelope.md`, the MCP server in `core/src/server.cpp`); nopdocs' `PROMPT.md`; llama.cpp b9627
-in its source tree (`ggml/src/ggml-quants.c`, `ggml-common.h`, `ggml.c` type table,
+`contracts/envelope.md`, the MCP server in `core/src/server.cpp`); nopdocs' `PROMPT.md`; the llama.cpp
+b9627 source tree (`ggml/src/ggml-quants.c`, `ggml-common.h`, `ggml.c` type table,
 `gguf-py/gguf/quants.py`, `gguf_reader.py`, `constants.py`, `tensor_mapping.py`).
 
 While the first code was being written the brief gained section 7a (an addendum from the session that

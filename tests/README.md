@@ -4,6 +4,12 @@ Nothing here is needed to build or to run assay. `assay --selftest` is the tool'
 file and no other program. These are the checks against the real model files of the machine assay was
 built on, and the throwaway Python oracles that say where the selftest's expected values came from.
 
+**Paths.** The scripts name no machine. They read the reference files' locations from
+`tests/paths.local.env` (copy `tests/paths.example.env`; git ignores the copy), and environment
+variables of the same names override it. `docs/devlog.md` and `docs/acceptance-2026-11-26.txt` write
+those locations the same way: `$ASSAY_BASE_HF`, `$ASSAY_ADAPTER`, `$ASSAY_SHIPPED`, `$ASSAY_STOCK`,
+`$ASSAY_SWEEP`, `$ASSAY_MODELS_DIR`.
+
 | file | what it does |
 |---|---|
 | `acceptance.sh` | Every acceptance command on the real files, each with its output and exit code: the nine census results, `gate`, `diff` and the name comparison, the three-GGUF census, tensor counts, the whole-file hash, the selftest. `bash tests/acceptance.sh` (Git Bash; about three minutes). |
